@@ -1,27 +1,26 @@
 import PropTypes from "prop-types";
-import { USD_MXN_RATE } from "../../config/pricing";
-import { getCategoryName } from "../../utils/categories";
+import CategoryIcon from "../icons/CategoryIcon";
+import { categoryLabel, getCategoryName } from "../../utils/categories";
+import { formatPrice } from "../../utils/pricing";
 
 function ServiceCard({ item, onView, currency }) {
   const category = getCategoryName(item.category);
-  const sourcePrice = Number(item.price);
-  const price = currency === "USD" ? sourcePrice / USD_MXN_RATE : sourcePrice;
-  const formattedPrice = new Intl.NumberFormat(currency === "USD" ? "en-US" : "es-MX", { style: "currency", currency, maximumFractionDigits: currency === "USD" ? 2 : 0 }).format(price);
+  const formattedPrice = formatPrice(item.price, currency);
   return (
     <article className="service-card">
-      <span className="card-category">{category || "Servicio profesional"}</span>
+      <div className="card-visual" aria-hidden="true"><CategoryIcon name={category} /></div>
+      <span className="card-category">{categoryLabel(category)}</span>
       <h3>{item.name}</h3>
       <p>{item.description}</p>
       <div className="card-bottom">
         <div className="card-price">
-          <small>Desde</small>
           <strong>{formattedPrice}</strong>
           <span>{currency} por hora</span>
         </div>
         <button
           type="button"
           className="card-action"
-          onClick={() => onView({ ...item, formattedPrice, currency })}
+          onClick={() => onView(item)}
           aria-label={`Ver detalles de ${item.name}`}
         >
           Ver servicio

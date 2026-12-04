@@ -1,18 +1,25 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
+import { parsePagination, pageOf } from "../lib/pagination.js";
+import { idSchema } from "../lib/idSchema.js";
 import { requireAdmin, requireAuth } from "../middleware/auth.js";
 
 const router = Router();
 const categorySchema = z.object({ name: z.string().trim().min(2).max(80) });
-const idSchema = z.coerce.number().int().positive();
 
 router.get("/", async (req, res) => {
-  const categories = await prisma.category.findMany({
-    orderBy: { name: "asc" },
-    select: { id: true, name: true, _count: { select: { services: true } } },
-  });
-  res.json(categories);
+  const { page, limit } = parsePagination(req.query);
+  const [categories, total] = await Promise.all([
+    prisma.category.findMany({
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, _count: { select: { services: true } } },
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    prisma.category.count(),
+  ]);
+  res.json(pageOf("categories", categories, total, { page, limit }));
 });
 
 router.post("/", requireAuth, requireAdmin, async (req, res) => {
@@ -31,8 +38,10 @@ router.put("/:id", requireAuth, requireAdmin, async (req, res) => {
 
 router.delete("/:id", requireAuth, requireAdmin, async (req, res) => {
   const id = idSchema.parse(req.params.id);
-  const result = await prisma.category.deleteMany({ where: { id, ownerId: Number(req.user.sub), services: { none: {} } } });
-  if (!result.count) return res.status(409).json({ message: "Elimina o mueve sus servicios antes de borrar la categoría." });
+  const category = await prisma.category.findFirst({ where: { id, ownerId: Number(req.user.sub) }, select: { id: true, _count: { select: { services: true } } } });
+  if (!category) return res.status(404).json({ message: "Categoría no encontrada." });
+  if (category._count.services > 0) return res.status(409).json({ message: "Elimina o mueve sus servicios antes de borrar la categoría." });
+  await prisma.category.delete({ where: { id } });
   return res.status(204).end();
 });
 

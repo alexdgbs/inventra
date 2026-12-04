@@ -1,11 +1,19 @@
+import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import SearchIcon from "../icons/SearchIcon";
 
 export default function CatalogState({ type, message, onAction, layout = "grid" }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (type !== "loading") return undefined;
+    const timer = window.setTimeout(() => setSlow(true), 6000);
+    return () => window.clearTimeout(timer);
+  }, [type]);
   if (type === "loading") return (
     <div role="status" aria-label="Cargando servicios">
       <div className={layout === "list" ? "skeleton-list" : "services-grid"} aria-hidden="true">
-        {[0, 1, 2].map(index => <div className="service-card skeleton-card" key={index}>
+        {[0, 1, 2, 3, 4, 5].map(index => <div className="service-card skeleton-card" key={index}>
+          <span className="skeleton-line skeleton-visual"/>
           <span className="skeleton-line skeleton-category"/>
           <span className="skeleton-line skeleton-title"/>
           <span className="skeleton-line"/>
@@ -13,6 +21,7 @@ export default function CatalogState({ type, message, onAction, layout = "grid" 
           <div className="skeleton-footer"><span className="skeleton-line skeleton-price"/><span className="skeleton-line skeleton-button"/></div>
         </div>)}
       </div>
+      <p className="loading-note">{slow ? "La API está despertando, puede tardar unos segundos más." : "Cargando servicios…"}</p>
     </div>
   );
   if (type === "error") return <div className="state-card"><span aria-hidden="true">!</span><h3>No pudimos conectar</h3><p>{message}</p><button className="button button-primary" onClick={onAction}>Intentar de nuevo</button></div>;

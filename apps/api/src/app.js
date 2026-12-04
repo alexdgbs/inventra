@@ -24,6 +24,7 @@ const apiLimiter = rateLimit({
   limit: 120,
   standardHeaders: "draft-8",
   legacyHeaders: false,
+  skip: req => req.path === "/health",
   message: { message: "Demasiadas solicitudes. Intenta de nuevo en un momento." },
 });
 

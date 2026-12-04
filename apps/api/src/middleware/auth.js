@@ -28,6 +28,17 @@ export function readOptionalAuth(req, res, next) {
     req.user = verifyToken(token);
     return next();
   } catch {
+    return next();
+  }
+}
+
+export function optionalAuth(req, res, next) {
+  const token = readToken(req);
+  if (!token) return next();
+  try {
+    req.user = verifyToken(token);
+    return next();
+  } catch {
     return res.status(401).json({ message: "La sesión no es válida o expiró." });
   }
 }
